@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="50 Mini Games">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<title>50 Mini Games</title>
+<style>
+html, body { margin: 0; height: 100%; background: #c8c8c8; }
+body { overflow: hidden; }
+#app { min-height: 100%; }
+#stage { display: flex; align-items: center; justify-content: center; }
+#board { position: relative; margin: 16px; }
+#qrbox { display: none; position: absolute; right: 18px; bottom: 18px; background: #fff; border: 2px solid #111; padding: 6px; text-align: center; }
+#qrbox.show { display: block; }
+#qrbox p { margin: 0 0 4px; font: 700 13px sans-serif; }
+#qr svg { display: block; width: 112px; height: 112px; background: #fff; }
+#scores {
+  display: none;
+  position: absolute;
+  box-sizing: border-box;
+  background: #fff;
+  border: 2px solid #111;
+  z-index: 2;
+  flex-direction: column;
+}
+#scores.show { display: flex; }
+#scorehead {
+  margin: 0;
+  padding: 6px 8px;
+  font: 700 14px sans-serif;
+  border-bottom: 2px solid #111;
+  background: #fff;
+}
+#scorelist {
+  overflow-y: scroll;
+  flex: 1;
+  min-height: 0;
+}
+#scorelist p {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 5px 8px;
+  font: 13px sans-serif;
+  border-bottom: 1px solid #ddd;
+}
+#scorelist .empty { display: block; color: #444; }
+#who {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(520px, calc(100% - 24px));
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  box-sizing: border-box;
+  background: #fff;
+  border: 2px solid #111;
+  padding: 14px;
+  z-index: 4;
+}
+#who.show { display: block; }
+#who p { margin: 0 0 8px; font: 700 16px sans-serif; }
+#who .hint { font: 13px sans-serif; font-weight: 400; color: #333; }
+#whoerr { min-height: 18px; color: #a00; font-weight: 700; }
+#who .line { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+#who #coderow[hidden], #who #whocancel[hidden] { display: none; }
+#who input {
+  flex: 1 1 110px;
+  min-width: 0;
+  font: 16px sans-serif;
+  border: 2px solid #111;
+  padding: 8px;
+  box-sizing: border-box;
+}
+#who button {
+  flex: 1 1 96px;
+  min-height: 44px;
+  font: 700 14px sans-serif;
+  color: #fff;
+  background: #111;
+  border: 2px solid #111;
+  touch-action: manipulation;
+}
+#who #whocancel { background: #fff; color: #111; width: 100%; flex-basis: 100%; }
+canvas { display: block; margin: 0; background: #fff; border: 3px solid #000; touch-action: none; }
+#pad { display: none; }
+.ctrl {
+  font: 700 15px sans-serif;
+  color: #111;
+  background: #fff;
+  border: 2px solid #111;
+  border-radius: 12px;
+  min-width: 52px;
+  min-height: 48px;
+  padding: 0 10px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ctrl:active { background: #111; color: #fff; }
+@media (max-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    height: 100svh;
+  }
+  #stage { flex: 7 1 0; min-width: 0; min-height: 0; }
+  #board { margin: 0; height: 100%; }
+  #qrbox, #qrbox.show { display: none; }
+  #pad {
+    flex: 3 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    gap: 12px;
+    min-height: 0;
+    box-sizing: border-box;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    background: #d5d5d5;
+    border-top: 2px solid #111;
+  }
+  canvas { width: auto; height: 100%; max-width: 100%; max-height: 100%; margin: 0; }
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(48px, 1fr));
+    grid-template-rows: repeat(3, minmax(44px, 1fr));
+    gap: 6px;
+    width: min(46vw, 210px);
+    height: 100%;
+    max-height: 100%;
+  }
+  .up { grid-column: 2; grid-row: 1; }
+  .left { grid-column: 1; grid-row: 2; }
+  .right { grid-column: 3; grid-row: 2; }
+  .down { grid-column: 2; grid-row: 3; }
+  .keys {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: minmax(44px, 1fr);
+    gap: 6px;
+    width: min(48vw, 220px);
+    height: 100%;
+    min-width: 0;
+  }
+  .k { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #app { flex-direction: row; }
+  #pad {
+    flex-direction: column;
+    border-top: 0;
+    border-left: 2px solid #111;
+    padding: 8px 8px 8px 10px;
+  }
+  .dpad { width: 100%; height: auto; flex: 6; }
+  .keys { width: 100%; height: auto; flex: 4; grid-template-columns: 1fr 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="board">
+      <canvas id="c" width="640" height="480" tabindex="1"></canvas>
+      <div id="scores">
+        <p id="scorehead">High scores</p>
+        <div id="scorelist"></div>
+      </div>
+      <div id="qrbox">
+        <p>Scan</p>
+        <div id="qr"></div>
+      </div>
+      <form id="who" autocomplete="off">
+        <p>Type a name</p>
+        <div class="line">
+          <input id="pname" maxlength="16" autocomplete="nickname" enterkeyhint="done" aria-label="Name">
+          <button type="submit">New player</button>
+          <button type="button" id="hascode">Has a code</button>
+        </div>
+        <div class="line" id="coderow" hidden>
+          <input id="pcode" maxlength="6" autocapitalize="characters" autocomplete="off" enterkeyhint="go" aria-label="Code" placeholder="Code">
+          <button type="button" id="join">Join</button>
+        </div>
+        <p class="hint">One name keeps one code. It does not change, on the web, Android, or iPhone.</p>
+        <p id="whoerr"></p>
+        <button type="button" id="whocancel" hidden>Cancel</button>
+      </form>
+    </div>
+  </div>
+  <div id="pad">
+    <div class="dpad">
+      <button class="ctrl up" type="button" data-key="ArrowUp" data-code="ArrowUp">Up</button>
+      <button class="ctrl left" type="button" data-key="ArrowLeft" data-code="ArrowLeft">Left</button>
+      <button class="ctrl right" type="button" data-key="ArrowRight" data-code="ArrowRight">Right</button>
+      <button class="ctrl down" type="button" data-key="ArrowDown" data-code="ArrowDown">Down</button>
+    </div>
+    <div class="keys">
+      <button class="ctrl" type="button" data-key="ArrowRight" data-code="ArrowRight"><span class="k">Right</span> Play</button>
+      <button class="ctrl" type="button" data-key="t" data-code="KeyT"><span class="k">T</span> Settings</button>
+      <button class="ctrl" type="button" data-key="n" data-code="KeyN"><span class="k">N</span> Random</button>
+      <button class="ctrl" type="button" data-key="l" data-code="KeyL"><span class="k">L</span> Level</button>
+      <button class="ctrl" type="button" data-key="r" data-code="KeyR"><span class="k">R</span> Retry</button>
+      <button class="ctrl" type="button" data-key="m" data-code="KeyM"><span class="k">M</span> Sound</button>
+      <button class="ctrl" type="button" data-key="Shift" data-code="ShiftLeft"><span class="k">Shift</span> Slow</button>
+      <button class="ctrl" type="button" data-key=" " data-code="Space"><span class="k">Space</span> Fast</button>
+      <button class="ctrl" type="button" data-key="Escape" data-code="Escape"><span class="k">Esc</span> Back</button>
+    </div>
+  </div>
+</div>
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+<script src="qr.js"></script>
+<script src="app.js?v=24"></script>
+<script>
+(function () {
+  if (typeof qrcode !== 'function') return;
+  var slot = document.getElementById('qr');
+  if (!slot) return;
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+  var qr = qrcode(0, 'M');
+  qr.addData(location.href.split('#')[0]);
+  qr.make();
+  slot.innerHTML = qr.createSvgTag(5, 2);
+})();
+</script>
+<script>
+(function () {
+  function fire(key, code, down) {
+    window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {
+      key: key, code: code, bubbles: true, cancelable: true
+    }));
+  }
+  document.querySelectorAll('#pad .ctrl').forEach(function (btn) {
+    var held = false;
+    function press(e) {
+      e.preventDefault();
+      if (held) return;
+      held = true;
+      fire(btn.getAttribute('data-key'), btn.getAttribute('data-code'), true);
+    }
+    function release(e) {
+      if (e) e.preventDefault();
+      if (!held) return;
+      held = false;
+      fire(btn.getAttribute('data-key'), btn.getAttribute('data-code'), false);
+    }
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('pointerleave', release);
+  });
+})();
+</script>
+</body>
+</html>
